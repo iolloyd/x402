@@ -1,0 +1,55 @@
+{
+  "name": "@clearwallet/sdk",
+  "version": "1.0.0",
+  "description": "TypeScript SDK for ClearWallet OFAC sanctions screening API",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs,esm --dts",
+    "dev": "tsup src/index.ts --format cjs,esm --dts --watch",
+    "test": "vitest run",
+    "lint": "eslint src/",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "clearwallet",
+    "ofac",
+    "sanctions",
+    "cryptocurrency",
+    "compliance",
+    "screening",
+    "x402",
+    "blockchain",
+    "ai-agent"
+  ],
+  "author": "ClearWallet",
+  "license": "MIT",
+  "dependencies": {
+    "ethers": "^6.13.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.10",
+    "tsup": "^8.0.0",
+    "typescript": "^5.6.2",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clearwallet/sdk"
+  }
+}

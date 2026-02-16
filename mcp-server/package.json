@@ -1,0 +1,38 @@
+{
+  "name": "@clearwallet/mcp-server",
+  "version": "1.0.0",
+  "description": "MCP Server for ClearWallet OFAC sanctions screening API",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "clearwallet-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "clearwallet",
+    "ofac",
+    "sanctions",
+    "ai-agent",
+    "llm-tools"
+  ],
+  "author": "ClearWallet",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.10",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -475,6 +475,96 @@ Status levels:
 - **Cold Start**: < 100ms (Vercel Edge Functions)
 - **Uptime**: > 99.5% (Vercel + Upstash SLA)
 
+## AI Agent Integration
+
+ClearWallet is designed to be **AI agent-friendly** with multiple integration options:
+
+### MCP Server (Recommended for Claude)
+
+```bash
+npm install @clearwallet/mcp-server
+```
+
+Add to Claude Desktop config:
+```json
+{
+  "mcpServers": {
+    "clearwallet": {
+      "command": "npx",
+      "args": ["@clearwallet/mcp-server"],
+      "env": { "CLEARWALLET_API_KEY": "your-key" }
+    }
+  }
+}
+```
+
+### TypeScript SDK
+
+```bash
+npm install @clearwallet/sdk
+```
+
+```typescript
+import { ClearWallet } from '@clearwallet/sdk';
+
+// With API key
+const cw = new ClearWallet({ apiKey: 'your-key' });
+
+// Or with X402 auto-payment (no account needed)
+const cw = new ClearWallet({ privateKey: process.env.WALLET_KEY });
+
+const result = await cw.screen('ethereum', '0x...');
+const txValidation = await cw.validateTransaction('ethereum', from, to);
+```
+
+### Tool Definitions for LLMs
+
+Get tool definitions for your AI framework:
+
+```bash
+# OpenAI function calling
+curl https://clearwallet.vercel.app/api/agent/tools?format=openai
+
+# Anthropic tool use
+curl https://clearwallet.vercel.app/api/agent/tools?format=anthropic
+
+# LangChain
+curl https://clearwallet.vercel.app/api/agent/tools?format=langchain
+```
+
+### Agent Discovery Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/agent/manifest` | Complete agent manifest with all tools, auth methods, and examples |
+| `GET /api/agent/tools` | Tool definitions for OpenAI/Anthropic/LangChain |
+| `GET /.well-known/x402.json` | X402 service discovery |
+| `GET /openapi.yaml` | OpenAPI 3.0 specification |
+
+### Transaction Validation
+
+Validate transactions by screening both sender and recipient:
+
+```bash
+curl -X POST https://clearwallet.vercel.app/api/transaction/validate \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: your-key" \
+  -d '{"chain":"ethereum","from":"0x...","to":"0x..."}'
+```
+
+Response:
+```json
+{
+  "safe": true,
+  "recommendation": "PROCEED",
+  "from": { "address": "0x...", "risk_level": "clear", "sanctioned": false },
+  "to": { "address": "0x...", "risk_level": "clear", "sanctioned": false },
+  "warnings": []
+}
+```
+
+See [AI_AGENT_INTEGRATION.md](docs/AI_AGENT_INTEGRATION.md) for full documentation.
+
 ## X402 Integration
 
 ClearWallet is discoverable by AI agents through the X402 Bazaar. The service metadata at `/.well-known/x402.json` includes:
@@ -493,3 +583,5 @@ AI agents can autonomously discover, pay for, and use the screening service for 
 - Enhanced risk scoring with transaction history analysis
 - Additional data sources (Chainalysis, TRM Labs)
 - Edge runtime migration for payment middleware
+- Python SDK for ML/AI agents
+- Natural language query interface

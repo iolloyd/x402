@@ -35,6 +35,8 @@ servers:
 tags:
   - name: Screening
     description: Address screening operations
+  - name: Agent Integration
+    description: AI agent discovery and tool definitions
   - name: API Keys
     description: API key management
   - name: Health
@@ -348,6 +350,138 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/transaction/validate:
+    post:
+      summary: Validate a transaction
+      description: |
+        Validate a blockchain transaction by screening both sender and recipient addresses.
+
+        **Use Case:** Before executing or signing any transaction, validate that both parties are compliant.
+
+        **Pricing:** $0.01 per validation (screens 2 addresses)
+
+      tags:
+        - Screening
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionValidationRequest'
+            example:
+              chain: ethereum
+              from: '0x1234567890123456789012345678901234567890'
+              to: '0x9876543210987654321098765432109876543210'
+      responses:
+        '200':
+          description: Transaction validation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionValidationResult'
+              examples:
+                safe:
+                  summary: Safe transaction
+                  value:
+                    safe: true
+                    recommendation: PROCEED
+                    chain: ethereum
+                    from:
+                      address: '0x1234567890123456789012345678901234567890'
+                      risk_level: clear
+                      sanctioned: false
+                      flags: []
+                    to:
+                      address: '0x9876543210987654321098765432109876543210'
+                      risk_level: clear
+                      sanctioned: false
+                      flags: []
+                    warnings: []
+                    checked_at: '2025-01-15T10:30:00Z'
+                    correlation_id: 'abc123'
+                    processing_time_ms: 45
+                blocked:
+                  summary: Blocked transaction
+                  value:
+                    safe: false
+                    recommendation: BLOCK
+                    chain: ethereum
+                    from:
+                      address: '0x8589427373D6D84E98730D7795D8f6f8731FDA16'
+                      risk_level: high
+                      sanctioned: true
+                      flags: ['ofac_sdn_list']
+                    to:
+                      address: '0x9876543210987654321098765432109876543210'
+                      risk_level: clear
+                      sanctioned: false
+                      flags: []
+                    warnings: ['SENDER ADDRESS 0x8589... IS SANCTIONED - DO NOT PROCEED']
+                    checked_at: '2025-01-15T10:30:00Z'
+                    correlation_id: 'abc123'
+                    processing_time_ms: 50
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+
+  /api/agent/manifest:
+    get:
+      summary: Agent manifest
+      description: |
+        Returns comprehensive discovery information for AI agents.
+
+        Includes:
+        - Available tools and their schemas
+        - When to use each tool
+        - Authentication methods
+        - Pricing information
+        - Example requests/responses
+
+      tags:
+        - Agent Integration
+      security: []
+      responses:
+        '200':
+          description: Agent manifest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentManifest'
+
+  /api/agent/tools:
+    get:
+      summary: Tool definitions
+      description: |
+        Returns tool definitions in various formats for AI frameworks.
+
+        **Supported formats:**
+        - `openai`: OpenAI function calling format
+        - `anthropic`: Anthropic tool use format
+        - `langchain`: LangChain tool format
+        - `all`: All formats (default)
+
+      tags:
+        - Agent Integration
+      security: []
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [openai, anthropic, langchain, all]
+            default: all
+          description: Tool definition format
+      responses:
+        '200':
+          description: Tool definitions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolDefinitionsResponse'
+
   /api/health:
     get:
       summary: Health check
@@ -640,6 +774,170 @@ components:
               nullable: true
             ttl_remaining:
               type: integer
+
+    TransactionValidationRequest:
+      type: object
+      required:
+        - chain
+        - from
+        - to
+      properties:
+        chain:
+          type: string
+          enum: [ethereum, base]
+          description: Blockchain network
+        from:
+          type: string
+          pattern: '^0x[a-fA-F0-9]{40}$'
+          description: Sender address
+        to:
+          type: string
+          pattern: '^0x[a-fA-F0-9]{40}$'
+          description: Recipient address
+
+    TransactionValidationResult:
+      type: object
+      required:
+        - safe
+        - recommendation
+        - chain
+        - from
+        - to
+        - warnings
+        - checked_at
+        - correlation_id
+        - processing_time_ms
+      properties:
+        safe:
+          type: boolean
+          description: Whether the transaction is safe (both addresses clear)
+        recommendation:
+          type: string
+          enum: [PROCEED, BLOCK, REVIEW]
+          description: Recommended action
+        chain:
+          type: string
+          enum: [ethereum, base]
+        from:
+          type: object
+          properties:
+            address:
+              type: string
+            risk_level:
+              type: string
+              enum: [clear, low, medium, high]
+            sanctioned:
+              type: boolean
+            flags:
+              type: array
+              items:
+                type: string
+        to:
+          type: object
+          properties:
+            address:
+              type: string
+            risk_level:
+              type: string
+              enum: [clear, low, medium, high]
+            sanctioned:
+              type: boolean
+            flags:
+              type: array
+              items:
+                type: string
+        warnings:
+          type: array
+          items:
+            type: string
+          description: List of warnings (e.g., sanctioned addresses)
+        checked_at:
+          type: string
+          format: date-time
+        correlation_id:
+          type: string
+        processing_time_ms:
+          type: integer
+          description: Processing time in milliseconds
+
+    AgentManifest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Service name
+        version:
+          type: string
+        description:
+          type: string
+        base_url:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+        when_to_use:
+          type: string
+          description: Guidance on when AI agents should use this service
+        auth_methods:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              description:
+                type: string
+              header:
+                type: string
+              required:
+                type: boolean
+        pricing:
+          type: object
+          properties:
+            per_check:
+              type: string
+            per_check_cents:
+              type: number
+            currency:
+              type: string
+        tools:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              description:
+                type: string
+              when_to_use:
+                type: string
+              input_schema:
+                type: object
+              output_schema:
+                type: object
+        supported_chains:
+          type: array
+          items:
+            type: string
+        correlation_id:
+          type: string
+
+    ToolDefinitionsResponse:
+      type: object
+      properties:
+        format:
+          type: string
+          enum: [openai, anthropic, langchain, all]
+        tools:
+          type: object
+          description: Tool definitions in the requested format
+        api_base_url:
+          type: string
+        documentation:
+          type: string
+        correlation_id:
+          type: string
 
     ErrorResponse:
       type: object
